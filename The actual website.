@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Undertale Boss Chat</title>
+<style>
+  body {
+    font-family: 'Comic Sans MS', cursive, sans-serif;
+    background-color: #111;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  select, input, button { margin: 5px; padding: 5px; font-size: 1em; }
+  #chatbox {
+    width: 90%;
+    max-width: 600px;
+    height: 400px;
+    background: #222;
+    overflow-y: auto;
+    padding: 10px;
+    border: 2px solid #555;
+    margin-bottom: 10px;
+  }
+  .message { margin: 5px 0; }
+  .player { color: #0f0; }
+  .boss { color: #f00; }
+</style>
+</head>
+<body>
+
+<h1>Talk to Undertale Bosses!</h1>
+
+<select id="bossSelect">
+  <option value="flowey">Flowey</option>
+  <option value="toriel">Toriel</option>
+  <option value="sans">Sans</option>
+  <option value="papyrus">Papyrus</option>
+  <option value="asgore">Asgore</option>
+  <option value="undyne">Undyne</option>
+  <option value="mettaton">Mettaton</option>
+  <option value="omegaFlowey">Omega Flowey</option>
+  <option value="asriel">Asriel Dreemurr</option>
+</select>
+
+<div id="chatbox"></div>
+
+<input type="text" id="playerInput" placeholder="Say something..." />
+<button onclick="sendMessage()">Send</button>
+
+<script>
+  // ---------- INLINE API KEY ----------
+  const API_KEY = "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"; 
+  // -----------------------------------
+
+  async function getBossReply(boss, playerMessage) {
+    const prompt = `You are ${boss} from Undertale. Respond naturally to the player's message: "${playerMessage}"`;
+
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${API_KEY}`
+      },
+      body: JSON.stringify({
+        model: "gpt-5-mini",
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    const data = await response.json();
+    return data.choices[0].message.content;
+  }
+
+  async function sendMessage() {
+    const chatbox = document.getElementById('chatbox');
+    const input = document.getElementById('playerInput');
+    const boss = document.getElementById('bossSelect').value;
+
+    if(input.value.trim() === "") return;
+
+    // Player message
+    const playerMsg = document.createElement('div');
+    playerMsg.classList.add('message', 'player');
+    playerMsg.textContent = "You: " + input.value;
+    chatbox.appendChild(playerMsg);
+
+    // Boss placeholder
+    const bossMsg = document.createElement('div');
+    bossMsg.classList.add('message', 'boss');
+    bossMsg.textContent = boss + ": ...thinking";
+    chatbox.appendChild(bossMsg);
+
+    chatbox.scrollTop = chatbox.scrollHeight;
+
+    try {
+      const reply = await getBossReply(boss, input.value);
+      bossMsg.textContent = boss + ": " + reply;
+    } catch (err) {
+      bossMsg.textContent = boss + ": (error contacting API)";
+      console.error(err);
+    }
+
+    input.value = "";
+    chatbox.scrollTop = chatbox.scrollHeight;
+  }
+</script>
+
+</body>
+</html>
